@@ -39,12 +39,42 @@ Provides FollowJointTrajectory action interface for smooth trajectory execution:
 ros2 launch inspire_rh56_hand_bringup inspire_rh56_hand_joint_trajectory_control.launch.py
 ```
 
+## Gripper Command Interface & Grasp Profiles
+The joint position launch also starts the `dexhand_utils` `hand_gripper_action_adapter`
+node, which exposes a simplified single-value gripper interface: it maps a commanded
+gripper width to the 6 hand joints using a **multi-profile** mapping file
+(`dexhand_utils/config/rh56_gripper_joint_mapping.yaml`, selected via the `gripper_mapping`
+launch argument). The available grasp profiles are:
+
+- `full_hand`: 5-finger power grasp; all five fingers participate (max width 0.080 m)
+- `three_fingers`: 3-finger tripod grasp using thumb + index + middle (max width 0.060 m)
+- `pinch`: 2-finger parallel/pinch grasp using thumb + index (max width 0.060 m)
+
+The active profile starts at `default_profile` (`full_hand`) and can be switched at
+runtime — no restart — by publishing the profile name on the `set_grasp_profile` topic:
+```bash
+# Switch the active grasp profile
+ros2 topic pub -1 /set_grasp_profile std_msgs/msg/String "{data: 'three_fingers'}"
+
+# Simple gripper command (width in meters, effort in N) — no action feedback
+ros2 topic pub -1 /gripper_command control_msgs/msg/GripperCommand "{position: 0.03, max_effort: 10.0}"
+
+# Gripper command via action (with feedback)
+ros2 action send_goal /gripper_cmd control_msgs/action/ParallelGripperCommand "{command: {position: [0.025], effort: [10.0]}}"
+```
+
 ## Launch Arguments
 All launch files support the following arguments:
 - `serial_port`: Serial port for hand communication (default: "/dev/ttyUSB0")
 - `baudrate`: Baudrate for serial communication (default: "115200")
 - `use_mock_hardware`: Use mock hardware for testing (default: "false")
 - `hand_side`: Which hand to control: left or right (default: "left")
+
+The joint position launch additionally supports:
+- `hand_speed`: Target motor speed for all joints, 0-1000 (default: "1000")
+- `gripper_mapping`: Multi-profile gripper mapping file in `dexhand_utils/config/`
+  (default: "rh56_gripper_joint_mapping.yaml"). Holds all grasp profiles; select the active
+  one at runtime via the `set_grasp_profile` topic (see above).
 
 ### Examples
 ```bash

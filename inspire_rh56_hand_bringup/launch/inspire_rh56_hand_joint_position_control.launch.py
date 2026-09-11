@@ -39,10 +39,10 @@ Usage:
   # For SIMULATION/TESTING without physical hand (RECOMMENDED for testing):
   ros2 launch inspire_rh56_hand_bringup inspire_rh56_hand_joint_position_control.launch.py use_mock_hardware:=true
 
-  # Use different gripper configurations:
-  ros2 launch inspire_rh56_hand_bringup inspire_rh56_hand_joint_position_control.launch.py gripper_mapping:=rh56_gripper_joint_mapping_2finger.yaml
-  ros2 launch inspire_rh56_hand_bringup inspire_rh56_hand_joint_position_control.launch.py gripper_mapping:=rh56_gripper_joint_mapping_3finger.yaml
-  ros2 launch inspire_rh56_hand_bringup inspire_rh56_hand_joint_position_control.launch.py gripper_mapping:=rh56_gripper_joint_mapping_5finger.yaml
+  # Gripper mapping is a single multi-profile file (default rh56_gripper_joint_mapping.yaml);
+  # switch the active grasp profile (full_hand / three_fingers / pinch) at runtime via the
+  # set_grasp_profile topic:
+  ros2 topic pub -1 /set_grasp_profile std_msgs/msg/String "{data: 'three_fingers'}"
 
   Then connect Foxglove Studio to ws://<foxglove_bridge_ip>:8765
 
@@ -235,8 +235,10 @@ def generate_launch_description() -> LaunchDescription:
 
     gripper_mapping_arg = DeclareLaunchArgument(
         'gripper_mapping',
-        default_value='rh56_gripper_joint_mapping_3finger.yaml',
-        description='Gripper mapping configuration: rh56_gripper_joint_mapping_2finger.yaml, rh56_gripper_joint_mapping_3finger.yaml, or rh56_gripper_joint_mapping_5finger.yaml'
+        default_value='rh56_gripper_joint_mapping.yaml',
+        description='Multi-profile gripper mapping file (config/ in dexhand_utils); holds all grasp '
+                    'profiles (full_hand, three_fingers, pinch). Select the active profile at runtime '
+                    'by publishing the profile name on the set_grasp_profile topic.'
     )
 
     return LaunchDescription([
